@@ -414,6 +414,20 @@
       "when": 1793369051712,
       "tag": "20261030140411_add_custom_css",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1793448074583,
+      "tag": "20261031120114_add_permission_codes",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1794059064730,
+      "tag": "20261107134424_admin_audit_logs_and_log_settings",
+      "breakpoints": true
     }
   ]
 }
