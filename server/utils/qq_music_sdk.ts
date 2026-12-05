@@ -534,7 +534,7 @@ const fetchQqCdnSip = async (): Promise<string> => {
         headers: { ...txHeaders },
         body: payload,
         responseType: 'json',
-        signal: AbortSignal.timeout(6000)
+        signal: AbortSignal.timeout(2000)
       }
     )
     const sips = Array.isArray(response?.req_0?.data?.sip)
