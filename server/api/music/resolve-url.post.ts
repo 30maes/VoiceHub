@@ -108,14 +108,19 @@ export default defineEventHandler(async (event) => {
   // 官方与第三方取链均要求字母 songmid；历史数字 songId 先解析为 MID，避免原样透传导致取链失败
   let resolvedMusicId = normalizedMusicId
   let resolvedMediaId = String(body?.mediaId || '').trim() || undefined
-  if (/^\d+$/.test(normalizedMusicId)) {
+  // songmid 也要补 mediaId：QQ 的文件名是「前缀 + media_mid」，缺了就是查无此文件
+  if (!resolvedMediaId) {
     try {
       const playable = await getTxSongPlayableInfo(normalizedMusicId)
-      resolvedMusicId = playable.songmid
-      if (!resolvedMediaId && playable.strMediaMid) resolvedMediaId = playable.strMediaMid
+      if (playable.songmid) resolvedMusicId = playable.songmid
+      resolvedMediaId = playable.strMediaMid || undefined
     } catch (error: any) {
-      console.warn('[music/resolve-url] QQ 数字 songId 解析 MID 失败:', error?.message || error)
-      throw createError({ statusCode: 502, message: 'QQ 音乐播放链接解析失败' })
+      // 数字 songId 解析失败才致命；songmid 失败就沿用原值，让上游拒绝码暴露原因
+      if (/^\d+$/.test(normalizedMusicId)) {
+        console.warn('[music/resolve-url] QQ 数字 songId 解析 MID 失败:', error?.message || error)
+        throw createError({ statusCode: 502, message: 'QQ 音乐播放链接解析失败' })
+      }
+      console.warn('[music/resolve-url] QQ 详情补 mediaId 失败，沿用原值:', error?.message || error)
     }
   }
 
@@ -165,24 +170,22 @@ export default defineEventHandler(async (event) => {
     // SDK 与原生直连互为校验：SDK 依赖上游文件名策略，原生链路可诊断拒绝原因
     const attemptOfficial = async (activeCookie?: string): Promise<string> => {
       try {
-        return await resolveQqSdkPlayUrl(resolvedMusicId, body?.quality, activeCookie, mediaId)
-      } catch (error: any) {
-        const sdkError = error?.message || String(error)
-        console.warn('[music/resolve-url] QQ 官方 SDK 解析失败，尝试原生直连:', sdkError)
-
+        return await resolveQqOfficialPlayUrl({
+          songmid: resolvedMusicId,
+          quality: body?.quality,
+          cookie: activeCookie,
+          mediaId
+        })
+      } catch (nativeError: any) {
+        const nativeErrorText = nativeError?.message || String(nativeError)
+        console.warn('[music/resolve-url] QQ 原生直连失败，改用 SDK:', nativeErrorText)
         try {
-          return await resolveQqOfficialPlayUrl({
-            songmid: resolvedMusicId,
-            quality: body?.quality,
-            cookie: activeCookie,
-            mediaId
-          })
-        } catch (nativeError: any) {
-          const nativeErrorText = nativeError?.message || String(nativeError)
-          console.warn('[music/resolve-url] QQ 原生直连解析失败:', nativeErrorText)
+          // 不传 mediaId：SDK 会把 songmid 和 mediaId 串在一起，拼出不存在的文件名
+          return await resolveQqSdkPlayUrl(resolvedMusicId, body?.quality, activeCookie, undefined)
+        } catch (sdkError: any) {
           throw createError({
             statusCode: 502,
-            message: `QQ 官方链路解析失败：${sdkError}；原生直连：${nativeErrorText}`
+            message: `QQ 官方链路解析失败：原生直连：${nativeErrorText}；SDK：${sdkError?.message || String(sdkError)}`
           })
         }
       }
