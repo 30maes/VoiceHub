@@ -194,6 +194,14 @@ export const MUSIC_SOURCE_CONFIG: MusicSourceConfig = {
       enabled: true,
       timeout: 10000
     }
+    {
+      id: 'qq-music-api',
+      name: 'QQ音乐',
+      baseUrl: 'https://github.com/copws/qq-music-api/blob/main/qq-music-api.js',
+      priority: 10,
+      enabled: true,
+      timeout: 10000
+    }
   ]
 }
 
