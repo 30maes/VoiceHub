@@ -439,6 +439,16 @@ export async function getMusicUrlResult(
       return chkszResult
     }
 
+    // 下载链路只接受完整版：先走内置聚合源（明明音乐可出完整 320k），
+    // 避免 vkeys 只给试听片段时还要空耗一次约 5s 的时长探测
+    if (options?.strictComplete) {
+      try {
+        return await requestBackendResolve('aggregator')
+      } catch (error: any) {
+        console.warn('[musicUrl] 下载链路聚合源解析失败，继续尝试 vkeys:', error?.message || error)
+      }
+    }
+
     // v3 负责探测歌曲支持的音质，播放链接仍由 v2 获取。
     if (!excludedSources.has('vkeys-v3') && !excludedSources.has('vkeys')) {
       try {

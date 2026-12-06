@@ -7,6 +7,7 @@ import {
   resolveQqOfficialPlayUrl,
   resolveQqSdkPlayUrl
 } from '~~/server/utils/qq_music_sdk'
+import { isLzmQqSourceEnabled, resolveQqPlayUrlFromLzm } from '~~/server/utils/qq_lzm_source'
 
 const YUAFENG_TX_URL = 'https://api-v2.yuafeng.cn/API/qqmusic.php'
 const YUAFENG_TX_APIKEY = '3ff23523e47465224a3f48579acf41f241540ce04b6cc0b94164f37a5b6299d5'
@@ -128,6 +129,18 @@ export default defineEventHandler(async (event) => {
   if (strategy === 'aggregator') {
     const aggregatorName = String(body?.name || '').trim()
     const attempts: Array<{ id: string; run: () => Promise<string> }> = []
+    // 明明音乐聚合源：能返回完整版 320k 直链，优先级高于只提供试听片段的旧源
+    if (isLzmQqSourceEnabled() && !excludedSources.has('lzm-qq')) {
+      attempts.push({
+        id: 'lzm-qq',
+        run: () =>
+          resolveQqPlayUrlFromLzm({
+            songmid: resolvedMusicId,
+            sign: body?.sign ? String(body.sign) : undefined,
+            quality: body?.quality
+          })
+      })
+    }
     if (!excludedSources.has('yuafeng-tx')) {
       attempts.push({ id: 'yuafeng-tx', run: () => resolveTxWithYuafeng(resolvedMusicId, body?.quality) })
     }
