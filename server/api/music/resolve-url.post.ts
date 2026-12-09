@@ -196,9 +196,13 @@ export default defineEventHandler(async (event) => {
           // 不传 mediaId：SDK 会把 songmid 和 mediaId 串在一起，拼出不存在的文件名
           return await resolveQqSdkPlayUrl(resolvedMusicId, body?.quality, activeCookie, undefined)
         } catch (sdkError: any) {
+          // 104003 = 无播放权益（付费曲/会员曲且当前账号未授权），给出可操作提示
+          const isPaywall = /104003|pay|vip|insufficient/i.test(`${nativeErrorText} ${sdkError?.message || String(sdkError)}`)
           throw createError({
             statusCode: 502,
-            message: `QQ 官方链路解析失败：原生直连：${nativeErrorText}；SDK：${sdkError?.message || String(sdkError)}`
+            message: isPaywall
+              ? `该曲目需要 QQ 音乐会员或已购买才能下载，请登录有权益的 QQ 账号后重试（上游返回 104003）`
+              : `QQ 官方链路解析失败：原生直连：${nativeErrorText}；SDK：${sdkError?.message || String(sdkError)}`
           })
         }
       }

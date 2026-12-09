@@ -1,0 +1,57 @@
+--- a/app/utils/musicUrl.ts
++++ b/app/utils/musicUrl.ts
+@@ -439,8 +439,19 @@
+       return chkszResult
+     }
+ 
+-    // 下载链路只接受完整版：先走内置聚合源（明明音乐可出完整 320k），
+-    // 避免 vkeys 只给试听片段时还要空耗一次约 5s 的时长探测
++    // 下载链路只接受完整版：未登录时也先试官方匿名链路。
++    // 免费曲目官方可返回 M800 完整 320k mp3，比聚合源的 C400 128k m4a 更好；
++    // 付费曲目会被上游拒绝（104003），随即降级到聚合源，不增加失败风险。
++    if (options?.strictComplete && !qqMusicCookie && !excludedSources.has('qq-official')) {
++      try {
++        return await requestBackendResolve('official-first')
++      } catch (error: any) {
++        console.warn('[musicUrl] 匿名官方链路不可用，降级聚合源:', error?.message || error)
++      }
++    }
++
++    // 内置聚合源（明明音乐经中转可出完整 320k），避免 vkeys 只给试听片段时
++    // 还要空耗一次约 5s 的时长探测
+     if (options?.strictComplete) {
+       try {
+         return await requestBackendResolve('aggregator')
+--- a/server/utils/qq_lzm_source.ts
++++ b/server/utils/qq_lzm_source.ts
+@@ -36,7 +36,12 @@
+ 
+ const getBase = () => (process.env.VOICEHUB_QQ_LZM_BASE || DEFAULT_LZM_BASE).replace(/\/+$/, '')
+ 
+-export const isLzmQqSourceEnabled = () => process.env.VOICEHUB_QQ_LZM_DISABLED !== '1'
++// 默认域名对境外（Vercel 机房）不可达：未配置国内中转时直接跳过，
++// 否则每次取链都会空耗 12s 超时后才回退。配置 VOICEHUB_QQ_LZM_BASE 后才启用。
++export const isLzmQqSourceEnabled = () => {
++  if (process.env.VOICEHUB_QQ_LZM_DISABLED === '1') return false
++  return Boolean(process.env.VOICEHUB_QQ_LZM_BASE) || process.env.VOICEHUB_QQ_LZM_FORCE === '1'
++}
+ 
+ /** 从响应头中取出 mm_pass Cookie（undici 与部分运行时对 set-cookie 的暴露方式不同） */
+ const extractPassCookie = (headers: Headers): string => {
+--- a/server/api/music/resolve-url.post.ts
++++ b/server/api/music/resolve-url.post.ts
+@@ -193,9 +193,13 @@
+         } catch (nativeError: any) {
+           const nativeErrorText = nativeError?.message || String(nativeError)
+           console.warn('[music/resolve-url] QQ 原生直连解析失败:', nativeErrorText)
++          // 104003 = 无播放权益（付费曲/会员曲且当前账号未授权），给出可操作提示
++          const isPaywall = /104003|pay|vip|insufficient/i.test(`${sdkError} ${nativeErrorText}`)
+           throw createError({
+             statusCode: 502,
+-            message: `QQ 官方链路解析失败：${sdkError}；原生直连：${nativeErrorText}`
++            message: isPaywall
++              ? `该曲目需要 QQ 音乐会员或已购买才能下载，请登录有权益的 QQ 账号后重试（上游返回 104003）`
++              : `QQ 官方链路解析失败：${sdkError}；原生直连：${nativeErrorText}`
+           })
+         }
+       }

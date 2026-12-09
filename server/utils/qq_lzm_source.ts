@@ -36,7 +36,12 @@ let passPromise: Promise<LzmPass> | null = null
 
 const getBase = () => (process.env.VOICEHUB_QQ_LZM_BASE || DEFAULT_LZM_BASE).replace(/\/+$/, '')
 
-export const isLzmQqSourceEnabled = () => process.env.VOICEHUB_QQ_LZM_DISABLED !== '1'
+// 默认域名对境外（Vercel 机房）不可达：未配置国内中转时直接跳过，
+// 否则每次取链都会空耗 12s 超时后才回退。配置 VOICEHUB_QQ_LZM_BASE 后才启用。
+export const isLzmQqSourceEnabled = () => {
+  if (process.env.VOICEHUB_QQ_LZM_DISABLED === '1') return false
+  return Boolean(process.env.VOICEHUB_QQ_LZM_BASE) || process.env.VOICEHUB_QQ_LZM_FORCE === '1'
+}
 
 /** 从响应头中取出 mm_pass Cookie（undici 与部分运行时对 set-cookie 的暴露方式不同） */
 const extractPassCookie = (headers: Headers): string => {

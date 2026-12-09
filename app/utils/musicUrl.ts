@@ -439,8 +439,19 @@ export async function getMusicUrlResult(
       return chkszResult
     }
 
-    // 下载链路只接受完整版：先走内置聚合源（明明音乐可出完整 320k），
-    // 避免 vkeys 只给试听片段时还要空耗一次约 5s 的时长探测
+    // 下载链路只接受完整版：未登录时也先试官方匿名链路。
+    // 免费曲目官方可返回 M800 完整 320k mp3，比聚合源的 C400 128k m4a 更好；
+    // 付费曲目会被上游拒绝（104003），随即降级到聚合源，不增加失败风险。
+    if (options?.strictComplete && !qqMusicCookie && !excludedSources.has('qq-official')) {
+      try {
+        return await requestBackendResolve('official-first')
+      } catch (error: any) {
+        console.warn('[musicUrl] 匿名官方链路不可用，降级聚合源:', error?.message || error)
+      }
+    }
+
+    // 内置聚合源（明明音乐经中转可出完整 320k），避免 vkeys 只给试听片段时
+    // 还要空耗一次约 5s 的时长探测
     if (options?.strictComplete) {
       try {
         return await requestBackendResolve('aggregator')
