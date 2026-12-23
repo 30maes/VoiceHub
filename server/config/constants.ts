@@ -7,7 +7,8 @@
 // maxFileSizeMb / extensions 为 null 时沿用存储配置里的歌曲音频限制。
 export const STORAGE_UPLOAD_POLICIES = {
   'song-audio': { category: 'audio', permission: 'songs:write', maxFileSizeMb: null, extensions: null },
-  'song-cover': { category: 'image', permission: 'songs:write', maxFileSizeMb: 10, extensions: ['jpg', 'jpeg', 'png', 'webp', 'gif'] }
+  'song-cover': { category: 'image', permission: 'songs:write', maxFileSizeMb: 10, extensions: ['jpg', 'jpeg', 'png', 'webp', 'gif'] },
+  'site-image': { category: 'image', permission: 'system-settings:write', maxFileSizeMb: 10, extensions: ['jpg', 'jpeg', 'png', 'webp', 'gif'] }
 } as const
 export const STORAGE_UPLOAD_LIMITS = {
   MAX_PENDING_PER_USER: 20,
@@ -337,6 +338,16 @@ export const SERVER_ERROR_CODES = {
   SONG_GLOBAL_DAILY_LIMIT_REACHED: 'SONG_GLOBAL_DAILY_LIMIT_REACHED',
   SONG_GLOBAL_WEEKLY_LIMIT_REACHED: 'SONG_GLOBAL_WEEKLY_LIMIT_REACHED',
   SONG_GLOBAL_MONTHLY_LIMIT_REACHED: 'SONG_GLOBAL_MONTHLY_LIMIT_REACHED',
+  SONG_REQUEST_TIME_CLOSED: 'SONG_REQUEST_TIME_CLOSED',
+  SONG_REQUEST_TIME_NO_MATCHING: 'SONG_REQUEST_TIME_NO_MATCHING',
+  SONG_REQUEST_TIME_FULL: 'SONG_REQUEST_TIME_FULL',
+  SONG_REQUEST_TIME_SELECTED_INVALID: 'SONG_REQUEST_TIME_SELECTED_INVALID',
+  SONG_REQUEST_TIME_SELECTED_ACCEPT_MISMATCH: 'SONG_REQUEST_TIME_SELECTED_ACCEPT_MISMATCH',
+  SONG_REQUEST_TIME_SELECTED_FULL: 'SONG_REQUEST_TIME_SELECTED_FULL',
+  REQUEST_TIME_REQUIRED: 'REQUEST_TIME_REQUIRED',
+  REQUEST_TIME_INVALID_RANGE: 'REQUEST_TIME_INVALID_RANGE',
+  REQUEST_TIME_INVALID_PRIORITY: 'REQUEST_TIME_INVALID_PRIORITY',
+  REQUEST_TIME_INVALID_ACCEPT_MODE: 'REQUEST_TIME_INVALID_ACCEPT_MODE',
   // 歌曲存储（S3 兼容对象存储）
   SONG_STORAGE_NOT_CONFIGURED: 'SONG_STORAGE_NOT_CONFIGURED',
   SONG_STORAGE_FILE_TOO_LARGE: 'SONG_STORAGE_FILE_TOO_LARGE',
